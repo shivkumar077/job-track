@@ -8,7 +8,7 @@ JOB TRACK aims to provide a clean, structured desktop workflow for recruiters an
 
 ## Technology Stack
 
-- **Language:** Java 17
+- **Language:** Java 21 LTS
 - **UI Framework:** Java Swing
 - **Build Tool:** Apache Maven
 
@@ -47,7 +47,7 @@ jobtrack/
 
 ### Prerequisites
 
-- JDK 17 or higher
+- JDK 21 or higher (Java 21 LTS required)
 - Apache Maven 3.8+
 
 ### Build
