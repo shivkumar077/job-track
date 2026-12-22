@@ -71,3 +71,4 @@ desktop.ini
 .env
 .env.*
 *.local.properties
+config/db.properties
