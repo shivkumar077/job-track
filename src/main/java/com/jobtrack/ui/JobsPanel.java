@@ -1,9 +1,10 @@
 package com.jobtrack.ui;
 
 import com.jobtrack.dao.DaoException;
-import com.jobtrack.dao.JobDao;
 import com.jobtrack.db.DatabaseConfigException;
 import com.jobtrack.model.Job;
+import com.jobtrack.service.JobService;
+import com.jobtrack.service.ServiceException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -38,7 +39,7 @@ public class JobsPanel extends JPanel {
     private static final String CARD_TABLE = "TABLE";
     private static final String CARD_EMPTY = "EMPTY";
 
-    private final JobDao jobDao = new JobDao();
+    private final JobService jobService = new JobService();
     private final JobTableModel tableModel = new JobTableModel();
     private final TableRowSorter<JobTableModel> rowSorter = new TableRowSorter<>(tableModel);
     private final JTable jobsTable = new JTable(tableModel);
@@ -211,7 +212,7 @@ public class JobsPanel extends JPanel {
         new SwingWorker<List<Job>, Void>() {
             @Override
             protected List<Job> doInBackground() {
-                return jobDao.getAllJobs();
+                return jobService.getAllJobs();
             }
 
             @Override
@@ -245,7 +246,7 @@ public class JobsPanel extends JPanel {
         new SwingWorker<Job, Void>() {
             @Override
             protected Job doInBackground() {
-                return jobDao.createJob(newJob);
+                return jobService.createJob(newJob);
             }
 
             @Override
@@ -283,7 +284,7 @@ public class JobsPanel extends JPanel {
         new SwingWorker<Boolean, Void>() {
             @Override
             protected Boolean doInBackground() {
-                return jobDao.updateJob(updatedJob);
+                return jobService.updateJob(updatedJob);
             }
 
             @Override
@@ -324,7 +325,7 @@ public class JobsPanel extends JPanel {
         new SwingWorker<Boolean, Void>() {
             @Override
             protected Boolean doInBackground() {
-                return jobDao.deleteJob(selected.getId());
+                return jobService.deleteJob(selected.getId());
             }
 
             @Override
@@ -417,6 +418,9 @@ public class JobsPanel extends JPanel {
     private String formatDatabaseError(Throwable throwable) {
         Throwable current = throwable;
         while (current != null) {
+            if (current instanceof ServiceException) {
+                return current.getMessage();
+            }
             if (current instanceof DatabaseConfigException) {
                 return "Database configuration is missing or invalid. Configure config/db.properties and click Refresh.";
             }

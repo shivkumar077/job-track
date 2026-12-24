@@ -4,6 +4,7 @@ import com.jobtrack.model.Applicant;
 import com.jobtrack.model.Application;
 import com.jobtrack.model.ApplicationStatus;
 import com.jobtrack.model.Job;
+import com.jobtrack.service.ApplicationService;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -26,22 +27,11 @@ import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 public class ApplicationFormDialog extends JDialog {
 
-    private static final Map<ApplicationStatus, List<ApplicationStatus>> ALLOWED_TRANSITIONS =
-            new EnumMap<>(ApplicationStatus.class);
-
-    static {
-        ALLOWED_TRANSITIONS.put(ApplicationStatus.APPLIED, List.of(ApplicationStatus.SHORTLISTED));
-        ALLOWED_TRANSITIONS.put(ApplicationStatus.SHORTLISTED, List.of(ApplicationStatus.INTERVIEW));
-        ALLOWED_TRANSITIONS.put(ApplicationStatus.INTERVIEW, List.of(ApplicationStatus.OFFERED, ApplicationStatus.REJECTED));
-        ALLOWED_TRANSITIONS.put(ApplicationStatus.OFFERED, List.of());
-        ALLOWED_TRANSITIONS.put(ApplicationStatus.REJECTED, List.of());
-    }
+    private final ApplicationService applicationService = new ApplicationService();
 
     private final JComboBox<Applicant> applicantCombo = new JComboBox<>();
     private final JComboBox<Job> jobCombo = new JComboBox<>();
@@ -83,25 +73,11 @@ public class ApplicationFormDialog extends JDialog {
         jobCombo.setEnabled(false);
 
         ApplicationStatus currentStatus = existingApplication.getApplicationStatus();
-        for (ApplicationStatus next : getAllowedNextStatuses(currentStatus)) {
+        for (ApplicationStatus next : applicationService.getAllowedNextStatuses(currentStatus)) {
             statusCombo.addItem(next);
         }
 
         initDialog(owner);
-    }
-
-    public static List<ApplicationStatus> getAllowedNextStatuses(ApplicationStatus current) {
-        if (current == null) {
-            return List.of();
-        }
-        return ALLOWED_TRANSITIONS.getOrDefault(current, List.of());
-    }
-
-    public static boolean isValidTransition(ApplicationStatus from, ApplicationStatus to) {
-        if (from == null || to == null) {
-            return false;
-        }
-        return getAllowedNextStatuses(from).contains(to);
     }
 
     public Application getResultApplication() {
@@ -247,7 +223,7 @@ public class ApplicationFormDialog extends JDialog {
 
         if (statusUpdateMode) {
             ApplicationStatus targetStatus = (ApplicationStatus) statusCombo.getSelectedItem();
-            if (!isValidTransition(existingApplication.getApplicationStatus(), targetStatus)) {
+            if (!applicationService.isValidTransition(existingApplication.getApplicationStatus(), targetStatus)) {
                 statusError.setText("Invalid status transition from " + existingApplication.getApplicationStatus() + ".");
                 pack();
                 statusCombo.requestFocusInWindow();

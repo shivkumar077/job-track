@@ -1,15 +1,15 @@
 package com.jobtrack.ui;
 
-import com.jobtrack.dao.ApplicantDao;
-import com.jobtrack.dao.ApplicationDao;
 import com.jobtrack.dao.DaoException;
-import com.jobtrack.dao.JobDao;
 import com.jobtrack.db.DatabaseConfigException;
 import com.jobtrack.model.Applicant;
 import com.jobtrack.model.Application;
 import com.jobtrack.model.ApplicationStatus;
 import com.jobtrack.model.Job;
-import com.jobtrack.model.JobStatus;
+import com.jobtrack.service.ApplicantService;
+import com.jobtrack.service.ApplicationService;
+import com.jobtrack.service.JobService;
+import com.jobtrack.service.ServiceException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -36,7 +36,6 @@ import java.awt.event.MouseEvent;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Pattern;
@@ -47,9 +46,9 @@ public class ApplicationsPanel extends JPanel {
     private static final String CARD_EMPTY = "EMPTY";
     private static final DateTimeFormatter DETAIL_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final ApplicationDao applicationDao = new ApplicationDao();
-    private final ApplicantDao applicantDao = new ApplicantDao();
-    private final JobDao jobDao = new JobDao();
+    private final ApplicationService applicationService = new ApplicationService();
+    private final ApplicantService applicantService = new ApplicantService();
+    private final JobService jobService = new JobService();
 
     private final ApplicationTableModel tableModel = new ApplicationTableModel();
     private final TableRowSorter<ApplicationTableModel> rowSorter = new TableRowSorter<>(tableModel);
@@ -67,8 +66,6 @@ public class ApplicationsPanel extends JPanel {
     private final CardLayout contentCards = new CardLayout();
     private final JPanel contentContainer = new JPanel(contentCards);
 
-    private List<Applicant> cachedApplicants = List.of();
-    private List<Job> cachedJobs = List.of();
     private boolean busy = false;
 
     private record LoadedData(List<Application> applications, List<Applicant> applicants, List<Job> jobs) {
@@ -231,9 +228,9 @@ public class ApplicationsPanel extends JPanel {
         new SwingWorker<LoadedData, Void>() {
             @Override
             protected LoadedData doInBackground() {
-                List<Application> applications = applicationDao.getAllApplications();
-                List<Applicant> applicants = applicantDao.getAllApplicants();
-                List<Job> jobs = jobDao.getAllJobs();
+                List<Application> applications = applicationService.getAllApplications();
+                List<Applicant> applicants = applicantService.getAllApplicants();
+                List<Job> jobs = jobService.getAllJobs();
                 return new LoadedData(applications, applicants, jobs);
             }
 
@@ -241,9 +238,7 @@ public class ApplicationsPanel extends JPanel {
             protected void done() {
                 try {
                     LoadedData data = get();
-                    cachedApplicants = data.applicants();
-                    cachedJobs = data.jobs();
-                    tableModel.setData(data.applications(), cachedApplicants, cachedJobs);
+                    tableModel.setData(data.applications(), data.applicants(), data.jobs());
                     updateEmptyOrTableView(null);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
@@ -262,9 +257,9 @@ public class ApplicationsPanel extends JPanel {
         new SwingWorker<LoadedData, Void>() {
             @Override
             protected LoadedData doInBackground() {
-                List<Applicant> applicants = applicantDao.getAllApplicants();
-                List<Job> jobs = jobDao.getAllJobs();
-                return new LoadedData(List.of(), applicants, jobs);
+                List<Applicant> applicants = applicantService.getAllApplicants();
+                List<Job> openJobs = jobService.getOpenJobs();
+                return new LoadedData(List.of(), applicants, openJobs);
             }
 
             @Override
@@ -272,17 +267,10 @@ public class ApplicationsPanel extends JPanel {
                 setBusy(false, null);
                 try {
                     LoadedData data = get();
-                    cachedApplicants = data.applicants();
-                    cachedJobs = data.jobs();
+                    List<Applicant> applicants = data.applicants();
+                    List<Job> openJobs = data.jobs();
 
-                    List<Job> openJobs = new ArrayList<>();
-                    for (Job job : cachedJobs) {
-                        if (job.getJobStatus() == JobStatus.OPEN) {
-                            openJobs.add(job);
-                        }
-                    }
-
-                    if (cachedApplicants.isEmpty()) {
+                    if (applicants.isEmpty()) {
                         showErrorDialog("No Applicants Available", "Please register at least one applicant before creating an application.");
                         return;
                     }
@@ -293,7 +281,7 @@ public class ApplicationsPanel extends JPanel {
 
                     ApplicationFormDialog dialog = new ApplicationFormDialog(
                             SwingUtilities.getWindowAncestor(ApplicationsPanel.this),
-                            cachedApplicants,
+                            applicants,
                             openJobs
                     );
                     dialog.setVisible(true);
@@ -318,7 +306,7 @@ public class ApplicationsPanel extends JPanel {
         new SwingWorker<Application, Void>() {
             @Override
             protected Application doInBackground() {
-                return applicationDao.createApplication(application);
+                return applicationService.createApplication(application);
             }
 
             @Override
@@ -375,7 +363,7 @@ public class ApplicationsPanel extends JPanel {
             return;
         }
 
-        List<ApplicationStatus> nextStatuses = ApplicationFormDialog.getAllowedNextStatuses(selected.getApplicationStatus());
+        List<ApplicationStatus> nextStatuses = applicationService.getAllowedNextStatuses(selected.getApplicationStatus());
         if (nextStatuses.isEmpty()) {
             JOptionPane.showMessageDialog(
                     this,
@@ -403,7 +391,7 @@ public class ApplicationsPanel extends JPanel {
         new SwingWorker<Boolean, Void>() {
             @Override
             protected Boolean doInBackground() {
-                return applicationDao.updateApplication(updated);
+                return applicationService.updateApplicationStatus(updated.getId(), updated.getApplicationStatus());
             }
 
             @Override
@@ -444,7 +432,7 @@ public class ApplicationsPanel extends JPanel {
         new SwingWorker<Boolean, Void>() {
             @Override
             protected Boolean doInBackground() {
-                return applicationDao.deleteApplication(selected.getId());
+                return applicationService.deleteApplication(selected.getId());
             }
 
             @Override
@@ -538,6 +526,9 @@ public class ApplicationsPanel extends JPanel {
     private String formatDatabaseError(Throwable throwable) {
         Throwable current = throwable;
         while (current != null) {
+            if (current instanceof ServiceException) {
+                return current.getMessage();
+            }
             if (current instanceof DatabaseConfigException) {
                 return "Database configuration is missing or invalid. Configure config/db.properties and click Refresh.";
             }

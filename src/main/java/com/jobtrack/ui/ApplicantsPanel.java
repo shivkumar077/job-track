@@ -1,9 +1,10 @@
 package com.jobtrack.ui;
 
-import com.jobtrack.dao.ApplicantDao;
 import com.jobtrack.dao.DaoException;
 import com.jobtrack.db.DatabaseConfigException;
 import com.jobtrack.model.Applicant;
+import com.jobtrack.service.ApplicantService;
+import com.jobtrack.service.ServiceException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -38,7 +39,7 @@ public class ApplicantsPanel extends JPanel {
     private static final String CARD_TABLE = "TABLE";
     private static final String CARD_EMPTY = "EMPTY";
 
-    private final ApplicantDao applicantDao = new ApplicantDao();
+    private final ApplicantService applicantService = new ApplicantService();
     private final ApplicantTableModel tableModel = new ApplicantTableModel();
     private final TableRowSorter<ApplicantTableModel> rowSorter = new TableRowSorter<>(tableModel);
     private final JTable applicantsTable = new JTable(tableModel);
@@ -210,7 +211,7 @@ public class ApplicantsPanel extends JPanel {
         new SwingWorker<List<Applicant>, Void>() {
             @Override
             protected List<Applicant> doInBackground() {
-                return applicantDao.getAllApplicants();
+                return applicantService.getAllApplicants();
             }
 
             @Override
@@ -244,7 +245,7 @@ public class ApplicantsPanel extends JPanel {
         new SwingWorker<Applicant, Void>() {
             @Override
             protected Applicant doInBackground() {
-                return applicantDao.createApplicant(newApplicant);
+                return applicantService.createApplicant(newApplicant);
             }
 
             @Override
@@ -282,7 +283,7 @@ public class ApplicantsPanel extends JPanel {
         new SwingWorker<Boolean, Void>() {
             @Override
             protected Boolean doInBackground() {
-                return applicantDao.updateApplicant(updatedApplicant);
+                return applicantService.updateApplicant(updatedApplicant);
             }
 
             @Override
@@ -323,7 +324,7 @@ public class ApplicantsPanel extends JPanel {
         new SwingWorker<Boolean, Void>() {
             @Override
             protected Boolean doInBackground() {
-                return applicantDao.deleteApplicant(selected.getId());
+                return applicantService.deleteApplicant(selected.getId());
             }
 
             @Override
@@ -416,6 +417,9 @@ public class ApplicantsPanel extends JPanel {
     private String formatDatabaseError(Throwable throwable, boolean isDelete) {
         Throwable current = throwable;
         while (current != null) {
+            if (current instanceof ServiceException) {
+                return current.getMessage();
+            }
             if (current instanceof DatabaseConfigException) {
                 return "Database configuration is missing or invalid. Configure config/db.properties and click Refresh.";
             }
