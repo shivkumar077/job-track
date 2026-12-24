@@ -47,7 +47,7 @@ public class MainFrame extends JFrame {
         contentPanel.add(new PlaceholderPanel("Dashboard", "Summary metrics and hiring overview will be added in a future task."), CARD_DASHBOARD);
         contentPanel.add(new JobsPanel(), CARD_JOBS);
         contentPanel.add(new ApplicantsPanel(), CARD_APPLICANTS);
-        contentPanel.add(new PlaceholderPanel("Applications", "Application status workflows will be added in a future task."), CARD_APPLICATIONS);
+        contentPanel.add(new ApplicationsPanel(), CARD_APPLICATIONS);
 
         add(contentPanel, BorderLayout.CENTER);
     }
