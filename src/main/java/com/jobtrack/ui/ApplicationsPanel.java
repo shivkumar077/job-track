@@ -1,7 +1,5 @@
 package com.jobtrack.ui;
 
-import com.jobtrack.dao.DaoException;
-import com.jobtrack.db.DatabaseConfigException;
 import com.jobtrack.model.Applicant;
 import com.jobtrack.model.Application;
 import com.jobtrack.model.ApplicationStatus;
@@ -9,7 +7,6 @@ import com.jobtrack.model.Job;
 import com.jobtrack.service.ApplicantService;
 import com.jobtrack.service.ApplicationService;
 import com.jobtrack.service.JobService;
-import com.jobtrack.service.ServiceException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -33,8 +30,6 @@ import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -524,28 +519,6 @@ public class ApplicationsPanel extends JPanel {
     }
 
     private String formatDatabaseError(Throwable throwable) {
-        Throwable current = throwable;
-        while (current != null) {
-            if (current instanceof ServiceException) {
-                return current.getMessage();
-            }
-            if (current instanceof DatabaseConfigException) {
-                return "Database configuration is missing or invalid. Configure config/db.properties and click Refresh.";
-            }
-            if (current instanceof SQLIntegrityConstraintViolationException) {
-                return "This applicant has already applied for the selected job.";
-            }
-            if (current instanceof SQLException sqlEx) {
-                if ("23000".equals(sqlEx.getSQLState())) {
-                    return "This applicant has already applied for the selected job.";
-                }
-                return "Database operation failed. Verify your MySQL connection and try again.";
-            }
-            if (current instanceof DaoException && current.getCause() == null) {
-                return current.getMessage();
-            }
-            current = current.getCause();
-        }
-        return "An unexpected error occurred while communicating with the database.";
+        return UiTheme.formatErrorMessage(throwable, "An unexpected error occurred while communicating with the database.");
     }
 }

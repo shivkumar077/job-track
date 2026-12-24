@@ -1,7 +1,5 @@
 package com.jobtrack.ui;
 
-import com.jobtrack.dao.DaoException;
-import com.jobtrack.db.DatabaseConfigException;
 import com.jobtrack.service.DashboardService;
 import com.jobtrack.service.DashboardService.DashboardSummary;
 import com.jobtrack.service.DashboardService.RecentApplication;
@@ -313,17 +311,7 @@ public class DashboardPanel extends JPanel {
     }
 
     private String formatDatabaseError(Throwable throwable) {
-        Throwable current = throwable;
-        while (current != null) {
-            if (current instanceof DatabaseConfigException) {
-                return "Database configuration is missing or invalid. Configure config/db.properties and click Refresh Dashboard.";
-            }
-            if (current instanceof DaoException) {
-                return "Unable to load dashboard statistics. Verify your MySQL connection and try again.";
-            }
-            current = current.getCause();
-        }
-        return "Unable to load dashboard statistics.";
+        return UiTheme.formatErrorMessage(throwable, "Unable to load dashboard statistics.");
     }
 
     private static class RecentApplicationsTableModel extends AbstractTableModel {

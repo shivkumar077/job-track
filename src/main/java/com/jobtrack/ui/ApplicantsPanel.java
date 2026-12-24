@@ -1,10 +1,7 @@
 package com.jobtrack.ui;
 
-import com.jobtrack.dao.DaoException;
-import com.jobtrack.db.DatabaseConfigException;
 import com.jobtrack.model.Applicant;
 import com.jobtrack.service.ApplicantService;
-import com.jobtrack.service.ServiceException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -28,8 +25,6 @@ import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Pattern;
@@ -224,7 +219,7 @@ public class ApplicantsPanel extends JPanel {
                     Thread.currentThread().interrupt();
                     showLoadError("Loading applicants was interrupted.");
                 } catch (ExecutionException ex) {
-                    showLoadError(formatDatabaseError(ex.getCause(), false));
+                    showLoadError(formatDatabaseError(ex.getCause()));
                 } finally {
                     setBusy(false, null);
                 }
@@ -259,7 +254,7 @@ public class ApplicantsPanel extends JPanel {
                     setBusy(false, null);
                 } catch (ExecutionException ex) {
                     setBusy(false, null);
-                    showErrorDialog("Unable to Create Applicant", formatDatabaseError(ex.getCause(), false));
+                    showErrorDialog("Unable to Create Applicant", formatDatabaseError(ex.getCause()));
                 }
             }
         }.execute();
@@ -297,7 +292,7 @@ public class ApplicantsPanel extends JPanel {
                     setBusy(false, null);
                 } catch (ExecutionException ex) {
                     setBusy(false, null);
-                    showErrorDialog("Unable to Update Applicant", formatDatabaseError(ex.getCause(), false));
+                    showErrorDialog("Unable to Update Applicant", formatDatabaseError(ex.getCause()));
                 }
             }
         }.execute();
@@ -338,7 +333,7 @@ public class ApplicantsPanel extends JPanel {
                     setBusy(false, null);
                 } catch (ExecutionException ex) {
                     setBusy(false, null);
-                    showErrorDialog("Unable to Delete Applicant", formatDatabaseError(ex.getCause(), true));
+                    showErrorDialog("Unable to Delete Applicant", formatDatabaseError(ex.getCause()));
                 }
             }
         }.execute();
@@ -414,35 +409,7 @@ public class ApplicantsPanel extends JPanel {
         JOptionPane.showMessageDialog(this, message, title, JOptionPane.ERROR_MESSAGE);
     }
 
-    private String formatDatabaseError(Throwable throwable, boolean isDelete) {
-        Throwable current = throwable;
-        while (current != null) {
-            if (current instanceof ServiceException) {
-                return current.getMessage();
-            }
-            if (current instanceof DatabaseConfigException) {
-                return "Database configuration is missing or invalid. Configure config/db.properties and click Refresh.";
-            }
-            if (current instanceof SQLIntegrityConstraintViolationException) {
-                if (isDelete) {
-                    return "This applicant cannot be deleted because they have existing applications.";
-                }
-                return "An applicant with this email address is already registered.";
-            }
-            if (current instanceof SQLException sqlEx) {
-                if ("23000".equals(sqlEx.getSQLState())) {
-                    if (isDelete) {
-                        return "This applicant cannot be deleted because they are referenced by existing applications.";
-                    }
-                    return "An applicant with this email address is already registered.";
-                }
-                return "Database operation failed. Verify your MySQL connection and try again.";
-            }
-            if (current instanceof DaoException && current.getCause() == null) {
-                return current.getMessage();
-            }
-            current = current.getCause();
-        }
-        return "An unexpected error occurred while communicating with the database.";
+    private String formatDatabaseError(Throwable throwable) {
+        return UiTheme.formatErrorMessage(throwable, "An unexpected error occurred while communicating with the database.");
     }
 }

@@ -1,5 +1,9 @@
 package com.jobtrack.ui;
 
+import com.jobtrack.dao.DaoException;
+import com.jobtrack.db.DatabaseConfigException;
+import com.jobtrack.service.ServiceException;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -9,6 +13,8 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.Insets;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 
 public final class UiTheme {
 
@@ -71,6 +77,32 @@ public final class UiTheme {
                 BorderFactory.createLineBorder(BORDER_COLOR, 1),
                 BorderFactory.createEmptyBorder(6, 8, 6, 8)
         ));
+    }
+
+    public static String formatErrorMessage(Throwable throwable, String fallbackMessage) {
+        Throwable current = throwable;
+        while (current != null) {
+            if (current instanceof ServiceException) {
+                return current.getMessage();
+            }
+            if (current instanceof DatabaseConfigException) {
+                return "Database configuration is missing or invalid. Configure config/db.properties and click Refresh.";
+            }
+            if (current instanceof SQLIntegrityConstraintViolationException) {
+                return "Operation violates a database constraint (duplicate or referenced record).";
+            }
+            if (current instanceof SQLException sqlEx) {
+                if ("23000".equals(sqlEx.getSQLState())) {
+                    return "Operation violates a database constraint (duplicate or referenced record).";
+                }
+                return "Unable to connect to the MySQL database. Verify your connection settings and try again.";
+            }
+            if (current instanceof DaoException && current.getCause() == null) {
+                return current.getMessage();
+            }
+            current = current.getCause();
+        }
+        return fallbackMessage;
     }
 
     private static void styleButton(JButton button, Color bg, Color fg, Color borderColor) {

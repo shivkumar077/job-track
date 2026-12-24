@@ -132,6 +132,9 @@ public class JobService {
         if (description.isEmpty()) {
             throw new ServiceException("Job description is required.");
         }
+        if (description.length() > 10000) {
+            throw new ServiceException("Job description must be 10,000 characters or fewer.");
+        }
 
         BigDecimal salary = job.getSalary();
         if (salary != null) {
