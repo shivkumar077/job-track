@@ -15,6 +15,7 @@ import java.awt.CardLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Insets;
+import java.awt.event.KeyEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -28,6 +29,11 @@ public class MainFrame extends JFrame {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel contentPanel = new JPanel(cardLayout);
     private final Map<String, JButton> navButtons = new LinkedHashMap<>();
+
+    private DashboardPanel dashboardPanel;
+    private JobsPanel jobsPanel;
+    private ApplicantsPanel applicantsPanel;
+    private ApplicationsPanel applicationsPanel;
 
     public MainFrame() {
         super("JOB TRACK");
@@ -44,10 +50,15 @@ public class MainFrame extends JFrame {
         setLayout(new BorderLayout());
         add(buildSidebar(), BorderLayout.WEST);
 
-        contentPanel.add(new DashboardPanel(), CARD_DASHBOARD);
-        contentPanel.add(new JobsPanel(), CARD_JOBS);
-        contentPanel.add(new ApplicantsPanel(), CARD_APPLICANTS);
-        contentPanel.add(new ApplicationsPanel(), CARD_APPLICATIONS);
+        dashboardPanel = new DashboardPanel();
+        jobsPanel = new JobsPanel(false);
+        applicantsPanel = new ApplicantsPanel(false);
+        applicationsPanel = new ApplicationsPanel(false);
+
+        contentPanel.add(dashboardPanel, CARD_DASHBOARD);
+        contentPanel.add(jobsPanel, CARD_JOBS);
+        contentPanel.add(applicantsPanel, CARD_APPLICANTS);
+        contentPanel.add(applicationsPanel, CARD_APPLICATIONS);
 
         add(contentPanel, BorderLayout.CENTER);
     }
@@ -78,10 +89,10 @@ public class MainFrame extends JFrame {
         navPanel.setLayout(new BoxLayout(navPanel, BoxLayout.Y_AXIS));
         navPanel.setOpaque(false);
 
-        addNavButton(navPanel, "Dashboard", CARD_DASHBOARD);
-        addNavButton(navPanel, "Jobs", CARD_JOBS);
-        addNavButton(navPanel, "Applicants", CARD_APPLICANTS);
-        addNavButton(navPanel, "Applications", CARD_APPLICATIONS);
+        addNavButton(navPanel, "Dashboard", CARD_DASHBOARD, KeyEvent.VK_1);
+        addNavButton(navPanel, "Jobs", CARD_JOBS, KeyEvent.VK_2);
+        addNavButton(navPanel, "Applicants", CARD_APPLICANTS, KeyEvent.VK_3);
+        addNavButton(navPanel, "Applications", CARD_APPLICATIONS, KeyEvent.VK_4);
 
         sidebar.add(navPanel, BorderLayout.CENTER);
 
@@ -94,9 +105,10 @@ public class MainFrame extends JFrame {
         return sidebar;
     }
 
-    private void addNavButton(JPanel navPanel, String label, String cardKey) {
+    private void addNavButton(JPanel navPanel, String label, String cardKey, int mnemonic) {
         JButton button = new JButton(label);
         button.setUI(new BasicButtonUI());
+        button.setMnemonic(mnemonic);
         button.setFont(UiTheme.FONT_BODY_BOLD);
         button.setForeground(UiTheme.SIDEBAR_TEXT);
         button.setBackground(UiTheme.SIDEBAR_BG);
@@ -121,6 +133,13 @@ public class MainFrame extends JFrame {
         for (Map.Entry<String, JButton> entry : navButtons.entrySet()) {
             boolean active = entry.getKey().equals(cardKey);
             entry.getValue().setBackground(active ? UiTheme.SIDEBAR_ACTIVE : UiTheme.SIDEBAR_BG);
+        }
+        switch (cardKey) {
+            case CARD_JOBS -> jobsPanel.ensureLoaded();
+            case CARD_APPLICANTS -> applicantsPanel.ensureLoaded();
+            case CARD_APPLICATIONS -> applicationsPanel.ensureLoaded();
+            default -> {
+            }
         }
     }
 }

@@ -8,32 +8,33 @@ import com.jobtrack.service.ApplicantService;
 import com.jobtrack.service.ApplicationService;
 import com.jobtrack.service.JobService;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Cursor;
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.regex.Pattern;
 
 public class ApplicationsPanel extends JPanel {
 
@@ -62,18 +63,32 @@ public class ApplicationsPanel extends JPanel {
     private final JPanel contentContainer = new JPanel(contentCards);
 
     private boolean busy = false;
+    private boolean loaded = false;
 
     private record LoadedData(List<Application> applications, List<Applicant> applicants, List<Job> jobs) {
     }
 
     public ApplicationsPanel() {
+        this(true);
+    }
+
+    public ApplicationsPanel(boolean loadImmediately) {
         setLayout(new BorderLayout(0, 14));
         setBackground(UiTheme.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
         add(buildHeaderPanel(), BorderLayout.NORTH);
         add(buildTableCard(), BorderLayout.CENTER);
-        loadApplications();
+        if (loadImmediately) {
+            ensureLoaded();
+        }
+    }
+
+    public void ensureLoaded() {
+        if (!loaded) {
+            loaded = true;
+            loadApplications();
+        }
     }
 
     private JPanel buildHeaderPanel() {
@@ -101,6 +116,12 @@ public class ApplicationsPanel extends JPanel {
         actionsPanel.add(deleteButton);
         actionsPanel.add(refreshButton);
 
+        addButton.setMnemonic(KeyEvent.VK_A);
+        viewButton.setMnemonic(KeyEvent.VK_V);
+        updateStatusButton.setMnemonic(KeyEvent.VK_U);
+        deleteButton.setMnemonic(KeyEvent.VK_L);
+        refreshButton.setMnemonic(KeyEvent.VK_R);
+
         addButton.addActionListener(e -> onAddApplication());
         viewButton.addActionListener(e -> onViewApplication());
         updateStatusButton.addActionListener(e -> onUpdateStatus());
@@ -121,27 +142,13 @@ public class ApplicationsPanel extends JPanel {
         JLabel searchLabel = new JLabel("Search:");
         searchLabel.setFont(UiTheme.FONT_BODY_BOLD);
         searchLabel.setForeground(UiTheme.TEXT_PRIMARY);
+        searchLabel.setDisplayedMnemonic(KeyEvent.VK_S);
         searchLabel.setLabelFor(searchField);
 
         searchField.setFont(UiTheme.FONT_BODY);
         searchField.setToolTipText("Filter by applicant, company, job title, or status");
         UiTheme.applyInputBorder(searchField);
-        searchField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-        });
+        UiTheme.installDebouncedFilter(searchField, 150, this::applyFilter);
 
         searchPanel.add(searchLabel);
         searchPanel.add(searchField);
@@ -198,6 +205,16 @@ public class ApplicationsPanel extends JPanel {
                 }
             }
         });
+        applicationsTable.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "viewSelectedApplication");
+        applicationsTable.getActionMap().put("viewSelectedApplication", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (!busy && getSelectedApplication() != null) {
+                    onViewApplication();
+                }
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(applicationsTable);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -219,6 +236,9 @@ public class ApplicationsPanel extends JPanel {
     }
 
     public void loadApplications() {
+        if (busy) {
+            return;
+        }
         setBusy(true, "Loading applications...");
         new SwingWorker<LoadedData, Void>() {
             @Override
@@ -248,6 +268,9 @@ public class ApplicationsPanel extends JPanel {
     }
 
     private void onAddApplication() {
+        if (busy) {
+            return;
+        }
         setBusy(true, "Loading applicants and open jobs...");
         new SwingWorker<LoadedData, Void>() {
             @Override
@@ -322,6 +345,9 @@ public class ApplicationsPanel extends JPanel {
     }
 
     private void onViewApplication() {
+        if (busy) {
+            return;
+        }
         Application selected = getSelectedApplication();
         if (selected == null) {
             return;
@@ -353,6 +379,9 @@ public class ApplicationsPanel extends JPanel {
     }
 
     private void onUpdateStatus() {
+        if (busy) {
+            return;
+        }
         Application selected = getSelectedApplication();
         if (selected == null) {
             return;
@@ -407,6 +436,9 @@ public class ApplicationsPanel extends JPanel {
     }
 
     private void onDeleteApplication() {
+        if (busy) {
+            return;
+        }
         Application selected = getSelectedApplication();
         if (selected == null) {
             return;
@@ -452,7 +484,7 @@ public class ApplicationsPanel extends JPanel {
         if (query.isEmpty()) {
             rowSorter.setRowFilter(null);
         } else {
-            rowSorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(query), 1, 2, 3, 4));
+            rowSorter.setRowFilter(UiTheme.createCaseInsensitiveFilter(query, 1, 2, 3, 4));
         }
         updateEmptyOrTableView(null);
     }

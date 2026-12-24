@@ -3,31 +3,32 @@ package com.jobtrack.ui;
 import com.jobtrack.model.Job;
 import com.jobtrack.service.JobService;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Cursor;
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.regex.Pattern;
 
 public class JobsPanel extends JPanel {
 
@@ -51,15 +52,29 @@ public class JobsPanel extends JPanel {
     private final JPanel contentContainer = new JPanel(contentCards);
 
     private boolean busy = false;
+    private boolean loaded = false;
 
     public JobsPanel() {
+        this(true);
+    }
+
+    public JobsPanel(boolean loadImmediately) {
         setLayout(new BorderLayout(0, 14));
         setBackground(UiTheme.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
         add(buildHeaderPanel(), BorderLayout.NORTH);
         add(buildTableCard(), BorderLayout.CENTER);
-        loadJobs();
+        if (loadImmediately) {
+            ensureLoaded();
+        }
+    }
+
+    public void ensureLoaded() {
+        if (!loaded) {
+            loaded = true;
+            loadJobs();
+        }
     }
 
     private JPanel buildHeaderPanel() {
@@ -86,6 +101,11 @@ public class JobsPanel extends JPanel {
         actionsPanel.add(deleteButton);
         actionsPanel.add(refreshButton);
 
+        addButton.setMnemonic(KeyEvent.VK_A);
+        editButton.setMnemonic(KeyEvent.VK_E);
+        deleteButton.setMnemonic(KeyEvent.VK_L);
+        refreshButton.setMnemonic(KeyEvent.VK_R);
+
         addButton.addActionListener(e -> onAddJob());
         editButton.addActionListener(e -> onEditJob());
         deleteButton.addActionListener(e -> onDeleteJob());
@@ -105,27 +125,13 @@ public class JobsPanel extends JPanel {
         JLabel searchLabel = new JLabel("Search:");
         searchLabel.setFont(UiTheme.FONT_BODY_BOLD);
         searchLabel.setForeground(UiTheme.TEXT_PRIMARY);
+        searchLabel.setDisplayedMnemonic(KeyEvent.VK_S);
         searchLabel.setLabelFor(searchField);
 
         searchField.setFont(UiTheme.FONT_BODY);
         searchField.setToolTipText("Filter by company, job title, location, or status");
         UiTheme.applyInputBorder(searchField);
-        searchField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-        });
+        UiTheme.installDebouncedFilter(searchField, 150, this::applyFilter);
 
         searchPanel.add(searchLabel);
         searchPanel.add(searchField);
@@ -182,6 +188,16 @@ public class JobsPanel extends JPanel {
                 }
             }
         });
+        jobsTable.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "editSelectedJob");
+        jobsTable.getActionMap().put("editSelectedJob", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (!busy && getSelectedJob() != null) {
+                    onEditJob();
+                }
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(jobsTable);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -203,6 +219,9 @@ public class JobsPanel extends JPanel {
     }
 
     public void loadJobs() {
+        if (busy) {
+            return;
+        }
         setBusy(true, "Loading jobs...");
         new SwingWorker<List<Job>, Void>() {
             @Override
@@ -229,6 +248,9 @@ public class JobsPanel extends JPanel {
     }
 
     private void onAddJob() {
+        if (busy) {
+            return;
+        }
         JobFormDialog dialog = new JobFormDialog(SwingUtilities.getWindowAncestor(this), null);
         dialog.setVisible(true);
 
@@ -262,6 +284,9 @@ public class JobsPanel extends JPanel {
     }
 
     private void onEditJob() {
+        if (busy) {
+            return;
+        }
         Job selected = getSelectedJob();
         if (selected == null) {
             return;
@@ -300,6 +325,9 @@ public class JobsPanel extends JPanel {
     }
 
     private void onDeleteJob() {
+        if (busy) {
+            return;
+        }
         Job selected = getSelectedJob();
         if (selected == null) {
             return;
@@ -345,7 +373,7 @@ public class JobsPanel extends JPanel {
         if (query.isEmpty()) {
             rowSorter.setRowFilter(null);
         } else {
-            rowSorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(query), 1, 2, 3, 5));
+            rowSorter.setRowFilter(UiTheme.createCaseInsensitiveFilter(query, 1, 2, 3, 5));
         }
         updateEmptyOrTableView(null);
     }

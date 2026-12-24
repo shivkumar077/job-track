@@ -24,6 +24,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import java.awt.event.KeyEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +55,7 @@ public class DashboardPanel extends JPanel {
     private final RecentApplicationsTableModel recentTableModel = new RecentApplicationsTableModel();
     private final JTable recentTable = new JTable(recentTableModel);
     private final JLabel recentEmptyLabel = new JLabel("No recent applications.", SwingConstants.CENTER);
+    private boolean busy = false;
 
     public DashboardPanel() {
         setLayout(new BorderLayout(0, 16));
@@ -88,6 +90,7 @@ public class DashboardPanel extends JPanel {
         statusLabel.setFont(UiTheme.FONT_SMALL);
         statusLabel.setForeground(UiTheme.TEXT_SECONDARY);
 
+        refreshButton.setMnemonic(KeyEvent.VK_R);
         refreshButton.addActionListener(e -> loadDashboard());
         rightPanel.add(statusLabel);
         rightPanel.add(refreshButton);
@@ -227,6 +230,9 @@ public class DashboardPanel extends JPanel {
     }
 
     public void loadDashboard() {
+        if (busy) {
+            return;
+        }
         setBusy(true, "Loading dashboard...");
         new SwingWorker<DashboardSummary, Void>() {
             @Override
@@ -296,6 +302,7 @@ public class DashboardPanel extends JPanel {
     }
 
     private void setBusy(boolean busy, String message) {
+        this.busy = busy;
         refreshButton.setEnabled(!busy);
         setCursor(Cursor.getPredefinedCursor(busy ? Cursor.WAIT_CURSOR : Cursor.DEFAULT_CURSOR));
         if (message != null) {

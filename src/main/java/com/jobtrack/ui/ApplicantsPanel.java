@@ -3,31 +3,32 @@ package com.jobtrack.ui;
 import com.jobtrack.model.Applicant;
 import com.jobtrack.service.ApplicantService;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Cursor;
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.regex.Pattern;
 
 public class ApplicantsPanel extends JPanel {
 
@@ -51,15 +52,29 @@ public class ApplicantsPanel extends JPanel {
     private final JPanel contentContainer = new JPanel(contentCards);
 
     private boolean busy = false;
+    private boolean loaded = false;
 
     public ApplicantsPanel() {
+        this(true);
+    }
+
+    public ApplicantsPanel(boolean loadImmediately) {
         setLayout(new BorderLayout(0, 14));
         setBackground(UiTheme.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
         add(buildHeaderPanel(), BorderLayout.NORTH);
         add(buildTableCard(), BorderLayout.CENTER);
-        loadApplicants();
+        if (loadImmediately) {
+            ensureLoaded();
+        }
+    }
+
+    public void ensureLoaded() {
+        if (!loaded) {
+            loaded = true;
+            loadApplicants();
+        }
     }
 
     private JPanel buildHeaderPanel() {
@@ -86,6 +101,11 @@ public class ApplicantsPanel extends JPanel {
         actionsPanel.add(deleteButton);
         actionsPanel.add(refreshButton);
 
+        addButton.setMnemonic(KeyEvent.VK_A);
+        editButton.setMnemonic(KeyEvent.VK_E);
+        deleteButton.setMnemonic(KeyEvent.VK_L);
+        refreshButton.setMnemonic(KeyEvent.VK_R);
+
         addButton.addActionListener(e -> onAddApplicant());
         editButton.addActionListener(e -> onEditApplicant());
         deleteButton.addActionListener(e -> onDeleteApplicant());
@@ -105,27 +125,13 @@ public class ApplicantsPanel extends JPanel {
         JLabel searchLabel = new JLabel("Search:");
         searchLabel.setFont(UiTheme.FONT_BODY_BOLD);
         searchLabel.setForeground(UiTheme.TEXT_PRIMARY);
+        searchLabel.setDisplayedMnemonic(KeyEvent.VK_S);
         searchLabel.setLabelFor(searchField);
 
         searchField.setFont(UiTheme.FONT_BODY);
         searchField.setToolTipText("Filter by name, email, phone, or college");
         UiTheme.applyInputBorder(searchField);
-        searchField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                applyFilter();
-            }
-        });
+        UiTheme.installDebouncedFilter(searchField, 150, this::applyFilter);
 
         searchPanel.add(searchLabel);
         searchPanel.add(searchField);
@@ -181,6 +187,16 @@ public class ApplicantsPanel extends JPanel {
                 }
             }
         });
+        applicantsTable.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "editSelectedApplicant");
+        applicantsTable.getActionMap().put("editSelectedApplicant", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (!busy && getSelectedApplicant() != null) {
+                    onEditApplicant();
+                }
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(applicantsTable);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -202,6 +218,9 @@ public class ApplicantsPanel extends JPanel {
     }
 
     public void loadApplicants() {
+        if (busy) {
+            return;
+        }
         setBusy(true, "Loading applicants...");
         new SwingWorker<List<Applicant>, Void>() {
             @Override
@@ -228,6 +247,9 @@ public class ApplicantsPanel extends JPanel {
     }
 
     private void onAddApplicant() {
+        if (busy) {
+            return;
+        }
         ApplicantFormDialog dialog = new ApplicantFormDialog(SwingUtilities.getWindowAncestor(this), null);
         dialog.setVisible(true);
 
@@ -261,6 +283,9 @@ public class ApplicantsPanel extends JPanel {
     }
 
     private void onEditApplicant() {
+        if (busy) {
+            return;
+        }
         Applicant selected = getSelectedApplicant();
         if (selected == null) {
             return;
@@ -299,6 +324,9 @@ public class ApplicantsPanel extends JPanel {
     }
 
     private void onDeleteApplicant() {
+        if (busy) {
+            return;
+        }
         Applicant selected = getSelectedApplicant();
         if (selected == null) {
             return;
@@ -344,7 +372,7 @@ public class ApplicantsPanel extends JPanel {
         if (query.isEmpty()) {
             rowSorter.setRowFilter(null);
         } else {
-            rowSorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(query), 1, 2, 3, 4));
+            rowSorter.setRowFilter(UiTheme.createCaseInsensitiveFilter(query, 1, 2, 3, 4));
         }
         updateEmptyOrTableView(null);
     }

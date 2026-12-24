@@ -7,14 +7,21 @@ import com.jobtrack.service.ServiceException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JTextField;
+import javax.swing.RowFilter;
+import javax.swing.Timer;
 import javax.swing.border.Border;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.BasicButtonUI;
+import javax.swing.table.TableModel;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.Insets;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.Locale;
 
 public final class UiTheme {
 
@@ -77,6 +84,44 @@ public final class UiTheme {
                 BorderFactory.createLineBorder(BORDER_COLOR, 1),
                 BorderFactory.createEmptyBorder(6, 8, 6, 8)
         ));
+    }
+
+    public static void installDebouncedFilter(JTextField field, int delayMs, Runnable action) {
+        Timer timer = new Timer(delayMs, e -> action.run());
+        timer.setRepeats(false);
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                timer.restart();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                timer.restart();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                timer.restart();
+            }
+        });
+    }
+
+    public static <M extends TableModel> RowFilter<M, Integer> createCaseInsensitiveFilter(
+            String query, int... columns) {
+        String normalized = query.trim().toLowerCase(Locale.ROOT);
+        return new RowFilter<>() {
+            @Override
+            public boolean include(Entry<? extends M, ? extends Integer> entry) {
+                for (int col : columns) {
+                    Object value = entry.getValue(col);
+                    if (value != null && value.toString().toLowerCase(Locale.ROOT).contains(normalized)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        };
     }
 
     public static String formatErrorMessage(Throwable throwable, String fallbackMessage) {
