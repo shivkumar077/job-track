@@ -37,14 +37,14 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
 
         initLayout();
-        selectSection(CARD_JOBS);
+        selectSection(CARD_DASHBOARD);
     }
 
     private void initLayout() {
         setLayout(new BorderLayout());
         add(buildSidebar(), BorderLayout.WEST);
 
-        contentPanel.add(new PlaceholderPanel("Dashboard", "Summary metrics and hiring overview will be added in a future task."), CARD_DASHBOARD);
+        contentPanel.add(new DashboardPanel(), CARD_DASHBOARD);
         contentPanel.add(new JobsPanel(), CARD_JOBS);
         contentPanel.add(new ApplicantsPanel(), CARD_APPLICANTS);
         contentPanel.add(new ApplicationsPanel(), CARD_APPLICATIONS);
