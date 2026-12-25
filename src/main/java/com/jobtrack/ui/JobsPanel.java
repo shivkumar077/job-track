@@ -274,9 +274,9 @@ public class JobsPanel extends JPanel {
                     loadJobs();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to create job.");
                     showErrorDialog("Unable to Create Job", formatDatabaseError(ex.getCause()));
                 }
             }
@@ -315,9 +315,9 @@ public class JobsPanel extends JPanel {
                     loadJobs();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to update job.");
                     showErrorDialog("Unable to Update Job", formatDatabaseError(ex.getCause()));
                 }
             }
@@ -359,9 +359,9 @@ public class JobsPanel extends JPanel {
                     loadJobs();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to delete job.");
                     showErrorDialog("Unable to Delete Job", formatDatabaseError(ex.getCause()));
                 }
             }

@@ -12,6 +12,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class ApplicantDao {
@@ -42,6 +43,7 @@ public class ApplicantDao {
     private static final String DELETE_SQL = "DELETE FROM applicants WHERE id = ?";
 
     public Applicant createApplicant(Applicant applicant) {
+        Objects.requireNonNull(applicant, "Applicant must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(INSERT_SQL, Statement.RETURN_GENERATED_KEYS)) {
             bindApplicantParameters(statement, applicant);
@@ -59,6 +61,7 @@ public class ApplicantDao {
     }
 
     public Optional<Applicant> getApplicantById(Long id) {
+        Objects.requireNonNull(id, "Applicant ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(SELECT_BY_ID_SQL)) {
             statement.setLong(1, id);
@@ -88,6 +91,8 @@ public class ApplicantDao {
     }
 
     public boolean updateApplicant(Applicant applicant) {
+        Objects.requireNonNull(applicant, "Applicant must not be null.");
+        Objects.requireNonNull(applicant.getId(), "Applicant ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(UPDATE_SQL)) {
             bindApplicantParameters(statement, applicant);
@@ -99,6 +104,7 @@ public class ApplicantDao {
     }
 
     public boolean deleteApplicant(Long id) {
+        Objects.requireNonNull(id, "Applicant ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(DELETE_SQL)) {
             statement.setLong(1, id);

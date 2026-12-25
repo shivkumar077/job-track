@@ -21,8 +21,8 @@ public class Main {
     private static void setSystemLookAndFeel() {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception ignored) {
-            // Fall back to the default Swing Look and Feel if system L&F is unavailable.
+        } catch (Exception ex) {
+            System.err.println("Could not apply system Look and Feel: " + ex.getMessage());
         }
     }
 }

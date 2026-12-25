@@ -15,6 +15,7 @@ import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class JobDao {
@@ -45,6 +46,7 @@ public class JobDao {
     private static final String DELETE_SQL = "DELETE FROM jobs WHERE id = ?";
 
     public Job createJob(Job job) {
+        Objects.requireNonNull(job, "Job must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(INSERT_SQL, Statement.RETURN_GENERATED_KEYS)) {
             bindJobParameters(statement, job);
@@ -62,6 +64,7 @@ public class JobDao {
     }
 
     public Optional<Job> getJobById(Long id) {
+        Objects.requireNonNull(id, "Job ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(SELECT_BY_ID_SQL)) {
             statement.setLong(1, id);
@@ -91,6 +94,8 @@ public class JobDao {
     }
 
     public boolean updateJob(Job job) {
+        Objects.requireNonNull(job, "Job must not be null.");
+        Objects.requireNonNull(job.getId(), "Job ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(UPDATE_SQL)) {
             bindJobParameters(statement, job);
@@ -102,6 +107,7 @@ public class JobDao {
     }
 
     public boolean deleteJob(Long id) {
+        Objects.requireNonNull(id, "Job ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(DELETE_SQL)) {
             statement.setLong(1, id);

@@ -273,9 +273,9 @@ public class ApplicantsPanel extends JPanel {
                     loadApplicants();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to create applicant.");
                     showErrorDialog("Unable to Create Applicant", formatDatabaseError(ex.getCause()));
                 }
             }
@@ -314,9 +314,9 @@ public class ApplicantsPanel extends JPanel {
                     loadApplicants();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to update applicant.");
                     showErrorDialog("Unable to Update Applicant", formatDatabaseError(ex.getCause()));
                 }
             }
@@ -358,9 +358,9 @@ public class ApplicantsPanel extends JPanel {
                     loadApplicants();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to delete applicant.");
                     showErrorDialog("Unable to Delete Applicant", formatDatabaseError(ex.getCause()));
                 }
             }

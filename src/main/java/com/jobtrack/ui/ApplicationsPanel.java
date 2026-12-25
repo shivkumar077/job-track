@@ -335,9 +335,9 @@ public class ApplicationsPanel extends JPanel {
                     loadApplications();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to create application.");
                     showErrorDialog("Unable to Create Application", formatDatabaseError(ex.getCause()));
                 }
             }
@@ -426,9 +426,9 @@ public class ApplicationsPanel extends JPanel {
                     loadApplications();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to update status.");
                     showErrorDialog("Unable to Update Status", formatDatabaseError(ex.getCause()));
                 }
             }
@@ -470,9 +470,9 @@ public class ApplicationsPanel extends JPanel {
                     loadApplications();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    setBusy(false, null);
+                    setBusy(false, "Operation interrupted.");
                 } catch (ExecutionException ex) {
-                    setBusy(false, null);
+                    setBusy(false, "Failed to delete application.");
                     showErrorDialog("Unable to Delete Application", formatDatabaseError(ex.getCause()));
                 }
             }

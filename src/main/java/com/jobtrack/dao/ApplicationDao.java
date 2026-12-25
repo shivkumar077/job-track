@@ -13,6 +13,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class ApplicationDao {
@@ -43,6 +44,9 @@ public class ApplicationDao {
     private static final String DELETE_SQL = "DELETE FROM applications WHERE id = ?";
 
     public Application createApplication(Application application) {
+        Objects.requireNonNull(application, "Application must not be null.");
+        Objects.requireNonNull(application.getApplicantId(), "Applicant ID must not be null.");
+        Objects.requireNonNull(application.getJobId(), "Job ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(INSERT_SQL, Statement.RETURN_GENERATED_KEYS)) {
             bindApplicationParameters(statement, application);
@@ -60,6 +64,7 @@ public class ApplicationDao {
     }
 
     public Optional<Application> getApplicationById(Long id) {
+        Objects.requireNonNull(id, "Application ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(SELECT_BY_ID_SQL)) {
             statement.setLong(1, id);
@@ -89,6 +94,10 @@ public class ApplicationDao {
     }
 
     public boolean updateApplication(Application application) {
+        Objects.requireNonNull(application, "Application must not be null.");
+        Objects.requireNonNull(application.getId(), "Application ID must not be null.");
+        Objects.requireNonNull(application.getApplicantId(), "Applicant ID must not be null.");
+        Objects.requireNonNull(application.getJobId(), "Job ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(UPDATE_SQL)) {
             bindApplicationParameters(statement, application);
@@ -100,6 +109,7 @@ public class ApplicationDao {
     }
 
     public boolean deleteApplication(Long id) {
+        Objects.requireNonNull(id, "Application ID must not be null.");
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(DELETE_SQL)) {
             statement.setLong(1, id);
